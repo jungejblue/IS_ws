@@ -1,138 +1,72 @@
-# 정합 알고리즘과 실험 방법론
+# 이미지 정합 방법론
 
-```mermaid
-flowchart TD
-    A[입력 사진] --> B[SIFT 또는 AKAZE 특징점 검출]
-    B --> C[SIFT 기술자 또는 RootSIFT 변환]
-    C --> D[기술자 매칭과 후보 대응 생성]
-    D --> E[RANSAC 또는 MAGSAC++ 변환 추정]
-    E --> F[Q1: 호모그래피 / 다중 영상: 카메라 추정·BA]
-    F --> G[공통 평면 또는 공통 원통·구면으로 워핑]
-    G --> H[국소 보정 없음 / APAP / REW / DIS]
-    H --> I[Q1~E1: 덮어쓰기 / E2: gain·멀티밴드]
-    I --> J[Q2: 합성된 한 장을 원통 재투영]
-    I --> K[Q1 또는 공통 곡면 경로: 결과 반환]
-```
+## 비교 구성
 
-## 처리 흐름과 방법론
-
-### 단계별 실험 변인
-
-| 단계 | 바꾼 변인 | 유지하거나 주의한 조건 |
-| --- | --- | --- |
-| 특징점 검출 | SIFT / AKAZE | 처리 해상도와 특징점 수 상한. 검출 위치뿐 아니라 스케일·방향도 달라짐 |
-| 기술자 생성 | SIFT / RootSIFT | AKAZE 기본 MLDB 대신 검출 위치에서 SIFT를 계산; 실수 벡터·L2 거리 유지 |
-| 특징점 매칭 | 별도 독립 변인으로 변경하지 않음 | 각 기술자에 동일한 매칭 절차 적용 |
-| 강건 기하 추정 | RANSAC / MAGSAC++ | 선택된 인라이어를 후속 단계에 전달 |
-| 카메라 최적화 | 조합 간 NumPy ray BA 고정 | B0만 OpenCV ray BA. Q1 및 외부 쌍에는 BA 없음 |
-| 공통 좌표 워핑 | 미션에 따라 고정 | Q2 평면, 넓은 Q3 원통, 넓은 E1/E2 구면 |
-| 국소 보정 | 없음 / APAP / REW / DIS | 알고리즘별 대응 정보·변형 모델·목표 좌표 차이 존재 |
-| 합성·후처리 | 미션별로 고정 | E2만 gain·최대 가중치 마스크·멀티밴드 |
-| 최종 재투영 | 미션별로 고정 | Q2는 완성된 평면 파노라마 전체에 한 번 적용 |
-
-### SIFT·AKAZE·RootSIFT
-
-SIFT는 특징점과 128차원 실수 기술자를 제공한다. AKAZE 조건에서는 검출 위치·스케일·방향을 AKAZE로 얻고 그 위치에서 SIFT 기술자를 계산한다. 따라서 실험 이름의 AKAZE는 **AKAZE 검출 + SIFT 계열 기술자**이며, AKAZE/MLDB 전체 파이프라인을 뜻하지 않는다. 서로 다른 octave 표현은 스케일에 맞게 변환한다. [실행 안내](../README.md)
-
-RootSIFT는 SIFT 벡터를 L1 정규화한 뒤 각 성분의 제곱근을 취한다. 검출기를 바꾸는 방법이 아니라 기술자의 비교 특성을 바꾸는 방법이다. [Arandjelović·Zisserman, CVPR 2012](https://www.robots.ox.ac.uk/~vgg/publications/2012/Arandjelovic12/arandjelovic12.pdf)
-
-### RANSAC·MAGSAC++
-
-RANSAC은 후보 대응점 중 기하 모델과 일관된 인라이어를 찾는다. MAGSAC++ 조건은 OpenCV `USAC_MAGSAC`으로 변환과 인라이어를 다시 추정한다. 이번 구현도 최대 반복 수·신뢰도·오차 상한 등의 설정을 사용하므로 ‘모든 임계값이 없는 방법’이라고 설명하지 않는다. [Barath et al., CVPR 2020](https://openaccess.thecvf.com/content_CVPR_2020/papers/Barath_MAGSAC_a_Fast_Reliable_and_Accurate_Robust_Estimator_CVPR_2020_paper.pdf)
-
-### APAP·REW·DIS
-
-| 항목 | APAP 계열 | REW 기반 | DIS 기반 |
-| --- | --- | --- | --- |
-| 대응 정보 | 희소 특징점 대응 | 희소 특징점 대응과 잔차 | 영상 패치의 조밀한 대응 |
-| 변형 | 위치별 가중 호모그래피 | TPS의 매끄러운 탄성 변형 | 위치별 2차원 이동 벡터 |
-| 주요 계산 | Moving DLT | 정규화 TPS 선형계·계수 이상치 제거 | Dense Inverse Search 광류 |
-| 다중 영상 정렬 목표 | 공통 track의 평균 위치 | APAP와 같은 공통 목표 | 마지막 영상 고정 후 역순 정렬 |
-| 공통 안전 장치 | 변위 제한·경계 감쇠·접힘 방지 | 같은 제한에 TPS 정제 추가 | 왕복 검사·텍스처 신뢰도·평활화·접힘 방지 |
-| 구현 해석 | 원 APAP/BAMDLT 전체 재현 아님 | 원 저자 전체 REW 파이프라인 재현 아님 | OpenCV DIS에 프로젝트용 후속 처리 추가 |
-
-APAP는 가까운 대응점에 큰 가중치를 주는 Moving DLT로 전역 모델이 설명하지 못하는 차이를 보완한다. 이 프로젝트는 공통 투영 이후의 잔차 보정으로 적용했다. [APAP 원 논문](https://openaccess.thecvf.com/content_cvpr_2013/html/Zaragoza_As-Projective-As-Possible_Image_Stitching_2013_CVPR_paper.html)
-
-REW 기반 구현은 TPS 커널 `0.5*r²*log(r²)`, 정규화 항, 3σ 계수 이상치 제거를 사용한다. 최대 512개 제어점, 64px 격자, 공통 좌표의 track 목표, 48px 이동 상한 등은 프로젝트의 적용 방식이다. 원 저자의 순차 파이프라인·좌표계와 차이가 있다. [REW 원 저자 코드](https://github.com/gain2217/Robust_Elastic_Warping)
-
-DIS는 패치 대응의 역탐색, 여러 해상도에서의 조밀한 변위장 결합, 변분 정제를 수행하는 광류 방법이다. 프로젝트에서는 양방향 일치 검사와 변위 제한 등을 추가했다. [DIS 논문](https://arxiv.org/abs/1603.03590)
-
-**비교 해석:** DIS는 대응 정보를 더 조밀하게 사용하는 것과 다중 영상의 정렬 기준을 바꾸는 효과가 함께 포함된다. APAP/REW 대비 차이를 단일 최적화 풀이기의 우열로만 해석할 수 없다. Q1과 외부 쌍에서는 기존 평가 좌표를 유지하도록 첫 영상을 고정한다.
-
-## 실험 케이스 구성
-
-### 33방법 구성
-
-B0는 원래 OpenCV BA 참조이다. F00은 같은 검출기·기술자·RANSAC을 사용하되 조합 실험의 NumPy BA를 사용하는 통제 기준이다. 국소 보정의 효과는 F00/F01/R00/D00처럼 **나머지 세 변인이 같은 방법끼리** 비교한다.
-
-| 코드 | 검출기 | 기술자 | 추정기 | 국소 보정 | 다중 영상 BA |
+| 단계 | B0 · Baseline | F06 · Robust global | F07 · Local APAP | D03 · DIS control | FINAL |
 | --- | --- | --- | --- | --- | --- |
-| B0 | SIFT | SIFT | RANSAC | 국소 보정 없음 | OpenCV ray BA |
-| F00 | SIFT | SIFT | RANSAC | 국소 보정 없음 | NumPy ray BA |
-| F01 | SIFT | SIFT | RANSAC | APAP 계열 | NumPy ray BA |
-| F02 | SIFT | SIFT | MAGSAC++ | 국소 보정 없음 | NumPy ray BA |
-| F03 | SIFT | SIFT | MAGSAC++ | APAP 계열 | NumPy ray BA |
-| F04 | SIFT | RootSIFT | RANSAC | 국소 보정 없음 | NumPy ray BA |
-| F05 | SIFT | RootSIFT | RANSAC | APAP 계열 | NumPy ray BA |
-| F06 | SIFT | RootSIFT | MAGSAC++ | 국소 보정 없음 | NumPy ray BA |
-| F07 | SIFT | RootSIFT | MAGSAC++ | APAP 계열 | NumPy ray BA |
-| F08 | AKAZE | SIFT | RANSAC | 국소 보정 없음 | NumPy ray BA |
-| F09 | AKAZE | SIFT | RANSAC | APAP 계열 | NumPy ray BA |
-| F10 | AKAZE | SIFT | MAGSAC++ | 국소 보정 없음 | NumPy ray BA |
-| F11 | AKAZE | SIFT | MAGSAC++ | APAP 계열 | NumPy ray BA |
-| F12 | AKAZE | RootSIFT | RANSAC | 국소 보정 없음 | NumPy ray BA |
-| F13 | AKAZE | RootSIFT | RANSAC | APAP 계열 | NumPy ray BA |
-| F14 | AKAZE | RootSIFT | MAGSAC++ | 국소 보정 없음 | NumPy ray BA |
-| F15 | AKAZE | RootSIFT | MAGSAC++ | APAP 계열 | NumPy ray BA |
-| R00 | SIFT | SIFT | RANSAC | REW 기반 | NumPy ray BA |
-| R01 | SIFT | SIFT | MAGSAC++ | REW 기반 | NumPy ray BA |
-| R02 | SIFT | RootSIFT | RANSAC | REW 기반 | NumPy ray BA |
-| R03 | SIFT | RootSIFT | MAGSAC++ | REW 기반 | NumPy ray BA |
-| R04 | AKAZE | SIFT | RANSAC | REW 기반 | NumPy ray BA |
-| R05 | AKAZE | SIFT | MAGSAC++ | REW 기반 | NumPy ray BA |
-| R06 | AKAZE | RootSIFT | RANSAC | REW 기반 | NumPy ray BA |
-| R07 | AKAZE | RootSIFT | MAGSAC++ | REW 기반 | NumPy ray BA |
-| D00 | SIFT | SIFT | RANSAC | DIS 기반 | NumPy ray BA |
-| D01 | SIFT | SIFT | MAGSAC++ | DIS 기반 | NumPy ray BA |
-| D02 | SIFT | RootSIFT | RANSAC | DIS 기반 | NumPy ray BA |
-| D03 | SIFT | RootSIFT | MAGSAC++ | DIS 기반 | NumPy ray BA |
-| D04 | AKAZE | SIFT | RANSAC | DIS 기반 | NumPy ray BA |
-| D05 | AKAZE | SIFT | MAGSAC++ | DIS 기반 | NumPy ray BA |
-| D06 | AKAZE | RootSIFT | RANSAC | DIS 기반 | NumPy ray BA |
-| D07 | AKAZE | RootSIFT | MAGSAC++ | DIS 기반 | NumPy ray BA |
+| 특징점 검출 | SIFT | SIFT | SIFT | SIFT | SIFT |
+| 기술자 | SIFT | RootSIFT | RootSIFT | RootSIFT | RootSIFT |
+| 강건 추정 | RANSAC | MAGSAC++ | MAGSAC++ | MAGSAC++ | MAGSAC++ |
+| Q1 기하 | 평면 H | 평면 H | 평면 H | 평면 H | 평면 H |
+| 다중 영상 BA | OpenCV ray BA | NumPy ray BA | NumPy ray BA | NumPy ray BA | NumPy ray BA |
+| 국소 보정 | 없음 | 없음 | APAP | DIS | DIS |
+| E2 이음선 | 최대 거리 가중치 | 최대 거리 가중치 | 최대 거리 가중치 | 최대 거리 가중치 | DP 최소 비용 경로 |
+| E2 합성 | global gain·멀티밴드 | 동일 | 동일 | 동일 | 동일 |
 
-## 측정 당시 환경과 주요 설정
+B0는 Brown–Lowe 기반 과제용 참조이며 원 논문 전체의 재현은 아닙니다. F06은 전역 추정 강화, F07은 특징점 기반 국소 보정, D03은 조밀한 국소 보정, FINAL은 D03에 DP 이음선을 적용한 구성입니다. 현재 `stitching.py`는 FINAL만 구현합니다.
 
-| 항목 | 기록된 설정 |
+## 최종 처리 순서
+
+| 미션 | 기하·투영·합성 |
 | --- | --- |
-| Python / OpenCV / NumPy | 3.10.12 / 4.5.4 / 1.26.4 |
-| OpenCV·BLAS 스레드 | OpenCV 1, OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1 |
-| 특징점 처리 해상도·상한 | 최대 1.0MP, 특징점 상한 6,000 |
-| AKAZE 초기 임계값 | 0.001, 특징점 상한 초과 시 단계적 조정 |
-| APAP/REW 격자·이동 상한 | 64px / 48px, 공통 투영 좌표 기준 |
-| REW | 정규화 계수 0.001, 최대 제어점 512, 최대 정제 10회 |
-| DIS | MEDIUM, finest scale 0, 광류 영상 긴 변 최대 1,400px |
-| DIS 신뢰도·안전 조건 | 왕복 오차 2px 이하(광류 해상도), 변위 48px 이하(공통 투영 좌표), 최소 Jacobian 0.2 |
-| 난수 | 각 정합 시작 시 OpenCV seed 0 |
-| 외부 병렬 작업자 | 4개 프로세스; 평가 중 종료 후 동일 조건으로 재개 |
-| 속도 비교 | 특징점·매칭 재사용으로 방법별 실행 시간은 독립적인 속도 지표로 사용하지 않음 |
+| Q1 | 평면 H → DIS → 덮어쓰기 |
+| Q2 | 카메라 추정·ray BA → 평면 투영 → DIS·합성 → 원통 재투영 |
+| Q3 | 평면 투영 가능 시 평면 DIS·합성 후 원통 재투영, 불가능 시 공통 원통에서 DIS·합성 |
+| E1 | Q3와 같은 조건부 처리, 최종 투영은 구면 |
+| E2 | E1과 같은 기하·DIS, 합성은 gain → DP 이음선 → 멀티밴드 |
 
-원본 사진은 Q1 2장, Q2 3장, Q3 8장으로 총 13장이다. E1/E2는 Q3의 사진을 재사용한다. 한 방법의 미션 평가에는 2+3+8+8+8=29개의 원본–결과 비교가 있으며, 최종 33방법에서는 957개 비교 기록이 생성된다.
+평면 검사는 추정한 카메라 광선이 평면의 무한대 경계를 가로지르거나 뒤쪽에 놓이는지 확인합니다. 정합 품질을 비교해 모델을 선택하는 절차는 아닙니다. Q2는 평면 검사 실패 시 중단하고, Q3·E1·E2만 해당 기하 오류에서 곡면 처리로 전환합니다. 입력 일부를 제외한 결과를 성공으로 반환하지 않습니다.
 
-현재 루트 코드의 일반 실행과 비교 프로필은 구분한다. 루트 기본 Q2는 DIS가 켜져 있지만, 기존 none/APAP/REW 비교 프로필에서는 자동 DIS를 끈다. 이번 D00~D07은 `ALGORITHM` 끝에 `_dis`를 명시해 Q1~E2 모두에서 DIS를 실행한다. 현재 재현은 `stitching.py`의 내장 케이스 구성을 사용한다. 과거 스냅샷은 정리 과정에서 삭제했으며 기록된 점수는 결과 문서에 보존한다.
+## 특징점과 강건 추정
 
-## 현재 실행 구조
+SIFT 특징점을 최대 6,000개 추출합니다. RootSIFT는 SIFT 기술자를 L1 정규화한 뒤 각 성분의 제곱근을 취합니다. 기술자 사이에는 L2 거리를 사용합니다.
 
-`python stitching.py`는 33케이스 × 다섯 미션을 실행한다. 출력 경로는 `results/<방법>/<전체 케이스 ID>/<미션>_result.png`이다. 방법 폴더는 `brown_lowe`, `global`, `apap`, `rew`, `dis`이며 `global`은 국소 보정 없는 8조합이다. `--task list`로 전체 ID를 확인한다.
+Q1은 BF 매칭과 비율 검사 0.75, `findHomography(USAC_MAGSAC)`을 사용합니다. 다중 영상은 OpenCV detail 매칭 후 MAGSAC++로 H와 inlier를 재추정합니다. Q2는 모든 영상 쌍을, Q3·E1·E2는 2×4 배치의 가로·세로·대각 이웃을 연결합니다. 최소 inlier 수는 10개입니다.
 
-`q1(img_paths)`부터 `e2(img_paths)`까지의 제출 함수는 파일을 저장하지 않고 BGR uint8 배열만 반환한다. 직접 실행용 CLI가 이미지 저장과 평가를 담당한다. `run.py`는 제공 파일 그대로 유지한다. CLI와 평가 보조 기능도 같은 파일 안에 있으며 직접 만든 다른 Python 파일을 import하지 않는다.
+MAGSAC++에서 사용한 최대 반복 수는 5,000, 신뢰도는 0.995, 오차 상한은 작업 영상 기준 3px입니다. 임계값을 전혀 사용하지 않는 구현은 아닙니다.
 
-방법 선택·벤치마크 다운로드·평가 명령은 [README](../README.md), 지표 해석은 [벤치마크와 지표](benchmarks.md)를 참고한다.
+## 카메라 기하와 ray BA
 
-## 고신뢰 매칭의 자동 제외 방지
+Q1은 평면 H만 사용합니다. 다중 영상은 초기 카메라를 추정한 뒤 초점거리와 회전을 공동 최적화합니다. 대응하는 단위 광선을 r_i, r_j라 하면 잔차는 `sqrt(f_i*f_j) * (r_i-r_j)`입니다.
 
-다중 영상 매처의 `PAIR_CLOSE_CONFIDENCE_LIMIT`를 3.5로 명시한다. OpenCV의 기본 매처는 `인라이어 수 / (8 + 0.3 × 후보 수)`가 기본 상한 3을 넘으면 너무 유사한 영상 쌍으로 보고 신뢰도를 0으로 만든다. OpenCV 버전에 따른 매칭 결과 차이로 Q3의 유일한 연결이 이 규칙에 걸릴 수 있었다. 이 프로젝트는 주어진 입력을 모두 포함해야 하므로, 이론적 신뢰도 상한 10/3보다 큰 3.5를 사용해 고신뢰 연결의 자동 제외를 비활성화한다.
+NumPy 구현은 log 초점거리와 첫 카메라를 제외한 회전 벡터를 LM 방식으로 최적화합니다. 첫 카메라 회전을 고정하고 전진 수치 미분으로 Jacobian을 계산하며 최대 70회 반복합니다. MAGSAC++ inlier를 별도 자료 구조로 전달하여 실제 최적화에 사용합니다. 기본 OpenCV Ray BA와 목적함수 계열은 같지만 변수화·수치 미분·종료 조건은 다릅니다. BA 이후 wave correction과 출력 축 정렬을 적용합니다.
 
-상한 인자를 지원하는 버전에서는 매처 생성 시 설정한다. OpenCV 4.5.4처럼 인자를 지원하지 않는 버전에서는 기본 매처 결과 중 신뢰도가 0이고 원래 계산값이 3 초과인 쌍만 복구한다. 이때 최소 인라이어 수와 유한한 비특이 호모그래피를 확인한다. 낮은 신뢰도의 매칭은 복구하지 않으며, 그래프 연결 검사 기준(`MIN_INLIERS=10`, 신뢰도 하한 1.0)은 유지한다.
+## 국소 보정
 
-이 수정은 매칭 연결 정책의 변경이다. 기존 결과 문서의 측정값은 수정 전 환경·설정의 기록이며, 새 결과 PNG를 생성했다고 해서 그 점수가 자동으로 다시 계산되는 것은 아니다. [OpenCV 매처 구현](https://github.com/opencv/opencv/blob/4.14.0/modules/stitching/src/matchers.cpp)
+APAP 비교군은 가까운 특징점 대응에 큰 가중치를 주는 Moving DLT로 위치별 변환을 계산합니다. 공통 투영 좌표에서 잔여 오차를 보정하는 적용이며 원 APAP 전체 파이프라인을 그대로 재현한 것은 아닙니다.
+
+FINAL의 DIS는 투영된 영상 사이의 조밀한 변위를 추정합니다. Q1은 첫 영상을 고정하고, 다중 영상은 마지막 영상을 기준으로 역순 보정합니다. 양방향 일치 검사, 텍스처 신뢰도, 평활화, 경계 감쇠를 사용합니다. 이동 상한은 48px, 최소 Jacobian은 0.2입니다. 신뢰할 수 없는 광류는 적용하지 않고 전역 워프를 유지합니다.
+
+DIS 대응 추정 중 밝기 정규화는 매칭용이며 출력 색을 바꾸지 않습니다. APAP와 DIS는 대응 정보의 밀도뿐 아니라 다중 영상 정렬 기준도 달라 단일 요소의 인과 효과로 해석할 수 없습니다.
+
+## 합성과 E2 블렌딩
+
+Q1~E1은 유효 마스크로 단순 덮어쓰기합니다. E2만 영상별 global gain 보정, DP 이음선, OpenCV MultiBandBlender를 적용합니다.
+
+DP 비용은 색 차이 + 0.5×기울기 차이 + 10×평활화한 DIS 크기 + 0.25×경계 크기입니다. 겹치는 영상 쌍마다 상하 또는 좌우 방향의 최소 비용 경로를 찾고, 쌍별 투표와 경계 거리 보조 가중치로 소유권을 정합니다. 전 영상의 단일 전역 최적해를 보장하는 방식은 아닙니다. 각 유효 픽셀에 소유자가 정확히 하나 있는지 확인합니다.
+
+멀티밴드 블렌딩은 최대 5밴드를 사용합니다. 별도의 마스크 확장·비네팅 보정은 적용하지 않습니다. D03과 FINAL은 E2 이음선 마스크만 다르며, 카메라 기하·DIS·gain 결과는 동일합니다.
+
+## 비교 해석
+
+B0→F06은 기술자·강건 추정·BA 구현이 함께 달라집니다. F06→F07은 APAP 추가 비교입니다. F07→FINAL은 APAP를 DIS로 교체하고 E2 이음선을 바꾼 비교입니다. DP만의 효과는 D03↔FINAL로 분리합니다. PSNR·SSIM 증가를 모든 장면의 기하 정확도나 시각 품질 우세로 일반화하지 않습니다.
+
+## 참고문헌
+
+- [Lowe, Distinctive Image Features from Scale-Invariant Keypoints, IJCV 2004](https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf)
+- [Brown & Lowe, Automatic Panoramic Image Stitching using Invariant Features, IJCV 2007](https://www.cs.ubc.ca/~lowe/papers/07brown.pdf)
+- [Arandjelović & Zisserman, Three things everyone should know to improve object retrieval, CVPR 2012](https://www.robots.ox.ac.uk/~vgg/publications/2012/Arandjelovic12/arandjelovic12.pdf)
+- [Barath et al., MAGSAC++, CVPR 2020](https://openaccess.thecvf.com/content_CVPR_2020/papers/Barath_MAGSAC_a_Fast_Reliable_and_Accurate_Robust_Estimator_CVPR_2020_paper.pdf)
+- [Zaragoza et al., As-Projective-As-Possible Image Stitching with Moving DLT, CVPR 2013](https://openaccess.thecvf.com/content_cvpr_2013/html/Zaragoza_As-Projective-As-Possible_Image_Stitching_2013_CVPR_paper.html)
+- [Kroeger et al., Fast Optical Flow using Dense Inverse Search, ECCV 2016](https://arxiv.org/abs/1603.03590)
+- [OpenCV BundleAdjusterRay](https://docs.opencv.org/4.5.4/da/d7c/classcv_1_1detail_1_1BundleAdjusterRay.html)

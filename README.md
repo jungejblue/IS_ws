@@ -12,7 +12,7 @@ OpenCV와 NumPy로 여러 사진을 평면·원통·구면 파노라마로 정�
 | DIS control · D03 | RootSIFT | MAGSAC++ | NumPy ray BA | DIS | 최대 거리 가중치 |
 | **Final · FINAL** | **RootSIFT** | **MAGSAC++** | **NumPy ray BA** | **DIS** | **최소 비용 DP** |
 
-검출기는 모두 SIFT입니다. Q1은 BA 없이 평면 호모그래피를 사용합니다. FINAL과 D03은 E2 이음선 선택만 다르며 Q1~E1 결과는 동일합니다. 현재 배포 코드는 FINAL을 구현하고, 비교 방법의 정의와 측정 결과는 문서로 제공합니다.
+검출기는 모두 SIFT입니다. Q1은 BA 없이 평면 호모그래피를 사용합니다. FINAL과 D03은 E2 이음선 선택만 다르며 Q1-E1 결과는 동일합니다. 현재 배포 코드는 FINAL을 구현하고, 비교 방법의 정의와 측정 결과는 문서로 제공합니다.
 
 ## 벤치마크 결과
 
@@ -39,7 +39,7 @@ Baseline·Comparison_1·Comparison_2·Final 네 방법의 공통 영역에서 �
 | E1 | 8장 | 구면 | 18.789 | 0.74245 |
 | E2 | 8장 | 구면·블렌딩 | 17.486 | 0.68302 |
 
-Final은 Q2~E2의 두 지표에서 가장 높고 Q1은 Comparison_1이 높습니다. PSNR·SSIM은 원본 일치도이며 시각적 품질을 직접 보장하지 않습니다. [미션별 비교 및 해석](docs/mission_results.md)
+Final은 Q2-E2의 두 지표에서 가장 높고 Q1은 Comparison_1이 높습니다. PSNR·SSIM은 원본 일치도이며 시각적 품질을 직접 보장하지 않습니다. [미션별 비교 및 해석](docs/mission_results.md)
 
 ## 처리 흐름
 
@@ -47,13 +47,13 @@ Final은 Q2~E2의 두 지표에서 가장 높고 Q1은 Comparison_1이 높습니
 flowchart TD
     A[입력 사진] --> B[SIFT / RootSIFT]
     B --> C[매칭 / MAGSAC++]
-    C --> D[Q1: 평면 H · Q2~E2: ray BA]
+    C --> D[Q1: 평면 H · Q2-E2: ray BA]
     D --> E[공통 평면 또는 곡면 투영]
     E --> F[DIS 국소 보정]
     F --> G{미션}
-    G -->|Q1~E1| H[덮어쓰기]
+    G -->|Q1-E1| H[덮어쓰기]
     G -->|E2| I[Gain 보정 → DP 이음선 → 멀티밴드]
-    H --> J[평면 경로의 Q2~E2는 원통·구면 재투영]
+    H --> J[평면 경로의 Q2-E2는 원통·구면 재투영]
     I --> J
     J --> K[파노라마 반환]
 ```
@@ -84,7 +84,7 @@ python -B run.py --q e2
 python -B run.py --q 2 --input /path/to/images --out /path/to/output
 ```
 
-기본 입력은 `data/Q1`, `data/Q2`, `data/Q3`이며 E1·E2도 Q3 입력을 사용합니다. 파일명의 숫자 순서로 읽습니다. Q3의 8장은 윗줄 왼쪽부터 1~4, 아랫줄 왼쪽부터 5~8인 2×4 raster 순서여야 합니다.
+기본 입력은 `data/Q1`, `data/Q2`, `data/Q3`이며 E1·E2도 Q3 입력을 사용합니다. 파일명의 숫자 순서로 읽습니다. Q3의 8장은 윗줄 왼쪽부터 1-4, 아랫줄 왼쪽부터 5-8인 2×4 raster 순서여야 합니다.
 
 로컬 비교 결과는 `results/Baseline`, `results/Comparison_1`, `results/Comparison_2`, `results/Final`에 각각 PNG 5장으로 정리되어 있습니다. 루트의 `report.html`에서 점수와 미션별 이미지를 확인할 수 있습니다. 제공 실행기로 재실행하면 선택한 출력 폴더에 PNG와 상태 JSON이 생성됩니다. 결과·보고서·캐시·벤치마크 데이터는 Git에서 제외합니다.
 

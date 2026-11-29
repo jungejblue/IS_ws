@@ -51,7 +51,7 @@ DIS 대응 추정 중 밝기 정규화는 매칭용이며 출력 색을 바꾸�
 
 ## 합성과 E2 블렌딩
 
-Q1~E1은 유효 마스크로 단순 덮어쓰기합니다. E2만 영상별 global gain 보정, DP 이음선, OpenCV MultiBandBlender를 적용합니다.
+Q1-E1은 유효 마스크로 단순 덮어쓰기합니다. E2만 영상별 global gain 보정, DP 이음선, OpenCV MultiBandBlender를 적용합니다.
 
 DP 비용은 색 차이 + 0.5×기울기 차이 + 10×평활화한 DIS 크기 + 0.25×경계 크기입니다. 겹치는 영상 쌍마다 상하 또는 좌우 방향의 최소 비용 경로를 찾고, 쌍별 투표와 경계 거리 보조 가중치로 소유권을 정합니다. 전 영상의 단일 전역 최적해를 보장하는 방식은 아닙니다. 각 유효 픽셀에 소유자가 정확히 하나 있는지 확인합니다.
 
@@ -63,9 +63,9 @@ B0→F06은 기술자·강건 추정·BA 구현이 함께 달라집니다. F06�
 
 ## 참고문헌
 
-- [Lowe, Distinctive Image Features from Scale-Invariant Keypoints, IJCV 2004](https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf)
-- [Brown & Lowe, Automatic Panoramic Image Stitching using Invariant Features, IJCV 2007](https://www.cs.ubc.ca/~lowe/papers/07brown.pdf)
-- [Arandjelović & Zisserman, Three things everyone should know to improve object retrieval, CVPR 2012](https://www.robots.ox.ac.uk/~vgg/publications/2012/Arandjelovic12/arandjelovic12.pdf)
+- [Lowe, Distinctive Image Features from Scale-Invariant Keypoints, IJCV 2004](https://www.cs.ubc.ca/%7Elowe/papers/ijcv04.pdf)
+- [Brown & Lowe, Automatic Panoramic Image Stitching using Invariant Features, IJCV 2007](https://www.cs.ubc.ca/%7Elowe/papers/07brown.pdf)
+- [Arandjelović & Zisserman, Three things everyone should know to improve object retrieval, CVPR 2012](https://www.robots.ox.ac.uk/%7Evgg/publications/2012/Arandjelovic12/arandjelovic12.pdf)
 - [Barath et al., MAGSAC++, CVPR 2020](https://openaccess.thecvf.com/content_CVPR_2020/papers/Barath_MAGSAC_a_Fast_Reliable_and_Accurate_Robust_Estimator_CVPR_2020_paper.pdf)
 - [Zaragoza et al., As-Projective-As-Possible Image Stitching with Moving DLT, CVPR 2013](https://openaccess.thecvf.com/content_cvpr_2013/html/Zaragoza_As-Projective-As-Possible_Image_Stitching_2013_CVPR_paper.html)
 - [Kroeger et al., Fast Optical Flow using Dense Inverse Search, ECCV 2016](https://arxiv.org/abs/1603.03590)

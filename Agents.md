@@ -12,11 +12,11 @@
 - 정합은 OpenCV·NumPy만 사용한다. `cv2.Stitcher`와 `Stitcher_create`는 사용하지 않는다.
 - `stitching.py`에는 주석·docstring을 넣지 않고 알고리즘 설명은 `docs/algorithm.md`에 작성한다.
 - 배포 코드는 FINAL 단일 구현이다. 실험 CLI·평가 실행기·동적 모듈 로더는 포함하지 않는다.
-- Q1~E1은 단순 덮어쓰기, E2는 gain·DP 이음선·멀티밴드 합성이다. D03과 FINAL의 차이는 E2 이음선이다.
+- Q1-E1은 단순 덮어쓰기, E2는 gain·DP 이음선·멀티밴드 합성이다. D03과 FINAL의 차이는 E2 이음선이다.
 
 ## 데이터와 산출물
 
-입력 사진과 과제 PDF는 보존한다. Q3는 `Q3_img_1.jpg`~`Q3_img_8.jpg`의 2×4 raster 순서다. `results/`, `data/benchmarks/`, 외부 clone, 캐시와 압축 파일은 Git에서 제외한다. `third_party/`는 안내 README만 추적한다. 외부 참조 저장소 내부 파일은 수정하지 않는다.
+입력 사진과 과제 PDF는 보존한다. Q3는 `Q3_img_1.jpg`-`Q3_img_8.jpg`의 2×4 raster 순서다. `results/`, `data/benchmarks/`, 외부 clone, 캐시와 압축 파일은 Git에서 제외한다. `third_party/`는 안내 README만 추적한다. 외부 참조 저장소 내부 파일은 수정하지 않는다.
 
 ## 문서와 측정값
 

@@ -1,14 +1,14 @@
 # 프로젝트 미션 평가 결과
 
-Baseline, Comparison_1, Comparison_2, Final의 미션 이미지를 2026-11-29에 다시 생성하고 같은 평가 영역에서 PSNR·SSIM을 계산했습니다. 20개 모두 생성·평가에 성공했습니다. 환경은 Python 3.10.12 / OpenCV 4.5.4 / NumPy 1.26.4, OpenCV·OpenBLAS·OMP 각 1스레드입니다.
+Baseline, Comparison_1, Comparison_2, Final의 미션 이미지를 2026-11-29에 생성하고 같은 평가 영역에서 PSNR·SSIM을 계산했습니다. 20개 모두 생성·평가에 성공했습니다. 환경은 Python 3.10.12 / OpenCV 4.5.4 / NumPy 1.26.4, OpenCV·OpenBLAS·OMP 각 1스레드입니다.
 
 ## 방법론
 
 | 결과 폴더 | 방법 | 국소 보정 | E2 이음선 |
 | --- | --- | --- | --- |
-| Baseline | B0 · SIFT / RANSAC / OpenCV ray BA | 없음 | 최대 거리 가중치 |
-| Comparison_1 | F06 · RootSIFT / MAGSAC++ / NumPy ray BA | 없음 | 최대 거리 가중치 |
-| Comparison_2 | F07 · RootSIFT / MAGSAC++ / NumPy ray BA | APAP | 최대 거리 가중치 |
+| Baseline | SIFT / RANSAC / OpenCV ray BA | 없음 | 최대 거리 가중치 |
+| Comparison_1 | RootSIFT / MAGSAC++ / NumPy ray BA | 없음 | 최대 거리 가중치 |
+| Comparison_2 | RootSIFT / MAGSAC++ / NumPy ray BA | APAP | 최대 거리 가중치 |
 | Final | RootSIFT / MAGSAC++ / NumPy ray BA | DIS | DP 최소 비용 경로 |
 
 ## 미션별 PSNR·SSIM
@@ -23,7 +23,7 @@ Baseline, Comparison_1, Comparison_2, Final의 미션 이미지를 2026-11-29에
 | E1 | 17.605 / 0.61841 | 17.646 / 0.61889 | 17.913 / 0.67046 | 18.789 / 0.74245 |
 | E2 | 16.084 / 0.56074 | 16.116 / 0.55708 | 16.708 / 0.60886 | 17.486 / 0.68302 |
 
-Final은 Q2·Q3·E1·E2에서 두 지표가 가장 높고 Q1은 Comparison_1이 높습니다. PSNR·SSIM은 원본 일치도이며 기하 정확도·미관을 직접 보장하지 않습니다. B0→F06은 BA 구현도 달라지며 APAP→DIS는 대응 정보와 정렬 기준이 함께 바뀝니다.
+Final은 Q2·Q3·E1·E2에서 두 지표가 가장 높고 Q1은 Comparison_1이 높습니다. PSNR·SSIM은 원본 일치도이며 기하 정확도·미관을 직접 보장하지 않습니다. Baseline→Comparison_1은 BA 구현도 달라지며 APAP→DIS는 대응 정보와 정렬 기준이 함께 바뀝니다.
 
 ## 평가 영역
 
@@ -38,12 +38,21 @@ Final은 Q2·Q3·E1·E2에서 두 지표가 가장 높고 Q1은 Comparison_1이 
 
 ## 결과 파일과 실행
 
-로컬 `results/`에는 Baseline·Comparison_1·Comparison_2·Final 네 폴더가 있고 각 폴더에는 Q1_result.png부터 E2_result.png까지 다섯 장만 있습니다. 루트 report.html에서 점수와 이미지를 함께 볼 수 있습니다. 두 경로는 생성 산출물로 Git에서 제외합니다.
+저장소의 `results/`에는 네 방법의 공개 비교 이미지 20장이 포함되어 있습니다. 각 폴더에는 Q1_result.png, Q2_result.png, Q3_result.png, E1_result.png, E2_result.png가 있습니다.
+
+| 방법 | 결과 이미지 폴더 |
+| --- | --- |
+| Baseline | [results/Baseline](../results/Baseline/) |
+| Comparison_1 | [results/Comparison_1](../results/Comparison_1/) |
+| Comparison_2 | [results/Comparison_2](../results/Comparison_2/) |
+| Final | [results/Final](../results/Final/) |
+
+`report.html`은 로컬 보고서로 저장소에는 포함되지 않습니다. `.gitignore`가 유지되어 있어도 이미 추적 중인 비교 PNG 20장은 배포에 포함됩니다. 추가 실행 결과는 공개 이미지를 보존하도록 별도 경로에 저장합니다.
 
 ```bash
-python -B run.py --q all --out results/Final
+python -B run.py --q all --out /tmp/is-ws-output
 ```
 
-위 실행기는 FINAL만 재생성하며 상태 JSON도 생성합니다. 공개 코드에는 비교군·평가 실행기가 포함되지 않습니다. 이번 비교군은 Git e6a9bb7의 구현을 임시 환경에서 실행했습니다. 모든 20개 이미지는 동일 방법의 기존 결과와 픽셀 단위로 일치하며, Final은 현재 stitching.py를 수정하지 않고 실행했습니다.
+위 실행기는 Final의 PNG와 상태 JSON을 생성합니다. 현재 `stitching.py`로 생성한 다섯 이미지가 평가에 사용한 Final의 출력과 픽셀 단위로 일치함을 확인했습니다. 세 비교군의 실행 코드와 평가 실행기는 배포에 포함되지 않으므로 위 명령으로 다른 방법의 결과나 점수를 재계산할 수는 없습니다.
 
-외부 점수는 [벤치마크 결과](benchmark_results.md)의 기존 6,740건 기록을 재집계한 것으로 이번에 외부 정합을 재실행한 값은 아닙니다.
+외부 점수는 [벤치마크 결과](benchmark_results.md)의 6,740건 평가 기록을 집계한 값입니다. 외부 Q1 평가와 다중 영상 미션 평가는 구분합니다.

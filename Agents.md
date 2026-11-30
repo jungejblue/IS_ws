@@ -2,7 +2,7 @@
 
 ## 구조
 
-정합 구현은 `stitching.py`, 실행기는 `run.py`에 둔다. 문서는 README와 `docs/`의 알고리즘·평가 규약·외부 결과·미션 결과 네 파일로 구성한다. 과제 명세는 `docs/assignment/`에 보존한다. 개인별 보고서·작업 일지·임시 스크립트·PR 템플릿은 추가하지 않는다.
+정합 구현은 `stitching.py`, 실행기는 `run.py`에 둔다. 비교 이름은 Baseline, Comparison_1, Comparison_2, Final 네 개로 통일한다. 별도 실험 코드명을 공개 문서에 사용하지 않는다. 문서는 README와 `docs/`의 알고리즘·평가 규약·외부 결과·미션 결과 네 파일로 구성한다. 과제 명세는 `docs/assignment/`에 보존한다. 개인별 보고서·작업 일지·임시 스크립트·PR 템플릿은 추가하지 않는다.
 
 ## 코드 계약
 
@@ -11,12 +11,12 @@
 - 정합 함수는 파일 저장·GUI를 실행하지 않는다. 직접 작성한 다른 Python 모듈을 import하지 않는다.
 - 정합은 OpenCV·NumPy만 사용한다. `cv2.Stitcher`와 `Stitcher_create`는 사용하지 않는다.
 - `stitching.py`에는 주석·docstring을 넣지 않고 알고리즘 설명은 `docs/algorithm.md`에 작성한다.
-- 배포 코드는 FINAL 단일 구현이다. 실험 CLI·평가 실행기·동적 모듈 로더는 포함하지 않는다.
-- Q1-E1은 단순 덮어쓰기, E2는 gain·DP 이음선·멀티밴드 합성이다. D03과 FINAL의 차이는 E2 이음선이다.
+- 배포 코드는 Final 단일 구현이다. 실험 CLI·평가 실행기·동적 모듈 로더는 포함하지 않는다.
+- Q1-E1은 단순 덮어쓰기, E2는 gain·DP 이음선·멀티밴드 합성이다.
 
 ## 데이터와 산출물
 
-입력 사진과 과제 PDF는 보존한다. Q3는 `Q3_img_1.jpg`-`Q3_img_8.jpg`의 2×4 raster 순서다. `results/`, `data/benchmarks/`, 외부 clone, 캐시와 압축 파일은 Git에서 제외한다. `third_party/`는 안내 README만 추적한다. 외부 참조 저장소 내부 파일은 수정하지 않는다.
+입력 사진과 과제 PDF는 보존한다. Q3는 `Q3_img_1.jpg`-`Q3_img_8.jpg`의 2×4 raster 순서다. `results/`의 공개 비교 PNG 20장은 추적 상태로 보존한다. `.gitignore`는 유지하고 추가 산출물·상태 JSON·로컬 report.html·data/benchmarks/·외부 clone·캐시·압축 파일은 추가하지 않는다. `third_party/`는 안내 README만 추적한다. 외부 참조 저장소 내부 파일은 수정하지 않는다.
 
 ## 문서와 측정값
 
